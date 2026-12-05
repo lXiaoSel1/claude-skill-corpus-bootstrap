@@ -187,6 +187,7 @@ did. That is deliberate: a checklist answered from memory is answered "yes".
 | AI voice | **Only the R6 items THIS corpus measured rare** (`register-measurements.md` table D) — everything else goes through the R4 gate first. Never re-add a phrase the corpus uses in ≥3 papers (§6 R5) | §6 R4–R6 |
 | Cohesion | Run `py -3 scripts/cohesion.py` and fill the JOINS table (R9, N−1 rows) + the PARAGRAPH row (R10, incl. the mandatory M8-pair adjudication). Flag: a join with no carrier and no nameable relation; a bare `This`/`These` with no antecedent; a connective asserting a relation the prose does not carry. Do NOT flag an opener the corpus uses sentence-initially in ≥3 papers (`register-measurements.md` A2) | §8 R9–R11 |
 | Citations | Only for an author-year (natbib) manuscript: `\citep{}` where the work is the sentence's subject should be `\citet{}`. Numeric/superscript manuscripts: no citation-form rule — mechanical, never a content change | — |
+| Author standards | **Only the standards `references/field-config.yaml` lists** (`py -3 scripts/author_std.py --list`; all off by default). A1 `so` and A2 comma insertions / sentences over `max_commas`: run `py -3 scripts/author_std.py "<passage>"`, and each hit gets a row under R3 with its verdict and rewrite. A3 (no repeat citation in a paragraph), A4 (a long sentence the author keeps), A6 (results readings in the author's voice) change what you may flag or add. Each row says **author standard** with the corpus count beside it (`author-standards.json`); never a register fault | §9 A1–A6 |
 
 ## The three-test rule for terminology
 
@@ -313,6 +314,8 @@ reached *through another reference* may be previewed with `head -100` rather tha
 | `scripts/measure_register.py` | Only when a register rule is added or questioned — reproduces every count in `register-measurements.md` |
 | `scripts/check_drift.py` | Read-only consistency check over the whole reference layer |
 | `scripts/cohesion.py` | **Every run on a ≥3-sentence passage.** Joins graded by antecedent distance, paragraph metrics as corpus percentiles, the mandatory M8 pair. Seeds R9/R10 |
+| `scripts/author_std.py` | The author standards (§9): `--list` which are on, `"<passage>"` A1 and A2 hits, `--measure` once after turning A1 or A2 on (corpus counts → `references/author-standards.json`, `max_commas: auto`). Shared with the -draft and -polish skills. `--selftest` |
+| `scripts/commas.py` | §9 A2: comma insertions between subject and verb, sentences over `max_commas` commas; math and citations masked first. `--selftest` |
 | `scripts/build_cohesion_norms.py` | Only when the corpus, splitter or `para_min_chars` changes — rebuilds `cohesion-norms.json` |
 | `scripts/build_transitions.py` | Only when the corpus changes — rebuilds `transitions.md` |
 | `scripts/build_exemplars.py` | Tier 4 — assembles `exemplars.md` from verified tagging shards |

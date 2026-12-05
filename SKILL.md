@@ -2,7 +2,7 @@
 name: corpus-bootstrap
 description: "Bootstrap a new research field's writing infrastructure from the user's own downloaded papers. Stamps three skill instances — <field>-lit (style/terminology reviewer against the field's corpus), <field>-draft (paragraph drafting with evidence ledgers) and <field>-polish (section-by-section revision of the user's manuscript against the literature and the cited PDFs) — then builds their reference layers in five acceptance-gated tiers (corpus → style measurements → chapter taxonomy+map → records+Versions → exemplars). One-step onboarding takes a manuscript and a library (PDF folder, Zotero/JabRef .bib, or PDFs plus reading notes), matches every citation to its PDF, and builds Tiers 0-1 with no configuration file. Use when user says \"我要研究一个新领域\", \"把文献建成语料库\", \"用我的文献库改这篇论文\", \"bootstrap a corpus for X\", \"onboard my manuscript and library\", \"给这个领域盖一套 lit/draft skill\", \"新领域的文献库\". The user downloads the PDFs; nothing is fetched."
 author: Xuan Tang
-version: 1.6.3
+version: 1.7.0
 argument-hint: "[polish <main.tex> <library> | stamp <field> | ingest | tier <n> | status <field>]"
 disable-model-invocation: false
 allowed-tools: ["Read", "Grep", "Glob", "Bash", "Write", "Edit", "Task"]
@@ -66,6 +66,7 @@ export with `file` fields, or PDFs plus reading notes. No configuration file.
 | 3 | `py -3 scripts/calibrate_paragraphs.py <field>` | sweeps `para_min_chars` 80–400; most paragraphs with no paper at zero (`--set N` overrides); both configs; sweep table in `para-calibration.md` |
 | 4 | `py -3 scripts/tier1_fill.py <field>` | the two captures and the transitions bank; registry `cohesion.*` and `transitions.*`; the 12 `corpus: TO-MEASURE` verdicts in cohesion-canon.md filled with this corpus's numbers beside the parent's (K10, K11 → `UNMEASURED (judgment)` with the reason); a note in register.md; Tier 1; check_drift |
 | 5 | model | live check: `/<field>-lit` on the manuscript paragraph tier1_fill suggests; show the user its TERMS and REGISTER blocks |
+| 5b | model, then `py -3 <lit>/scripts/author_std.py --set <names>` | (1.7.0) **ask the author** whether to turn on any of their own writing standards — all off by default, and the corpus may use every form they flag: A1 `so_connective` (no `, so` / `and so` / sentence-initial `So`), A2 `comma_insertions` (no comma insertion between subject and verb, no sentence over the corpus P90 of commas), A3 `no_repeat_citation`, A4 `keep_long_sentences`, A5 `uniform_counts_ok`, A6 `results_own_voice` (the lit register.md §9). `--set` writes both field-config copies; with A1 or A2 on, then run `author_std.py --measure`. Nothing chosen: skip |
 | 6 | `py -3 scripts/onboard.py --finish --field <field>` | check_drift, the polish doctor (which steps are ready), and tier_status's estimate for Tiers 2–4; **ask before building them** |
 
 Every script is re-runnable. Each refuses to go on when a check fails.
@@ -125,6 +126,15 @@ first write), fill the register §3/§5 and
 "For this manuscript" slots. Until then those slots stay explicitly empty —
 an instance without a manuscript is normal, not broken.
 
+**Author standards (1.7.0, outside the tiers).** The author's own writing
+rules (A1–A6 in the lit register.md §9) are off until the author asks for
+them: step 5b of the onboarding asks once, and `py -3
+<lit>/scripts/author_std.py --set <names>` turns them on or off at any time
+(both field-config copies). They never replace a corpus measurement: a hit is
+reported as the author's standard with the corpus count beside it. Instances
+stamped before 1.7.0 take them after their scripts are refreshed from the
+templates; their field-config gets the block on the first `--set`.
+
 ## What the model passes look like (dispatch discipline)
 
 - Every pass reads its prompt file from `<draft-instance>/prompts/` — the
@@ -164,4 +174,4 @@ an instance without a manuscript is normal, not broken.
 
 ## Changelog
 
-See `CHANGELOG.md` (version 1.6.3).
+See `CHANGELOG.md` (version 1.7.0).

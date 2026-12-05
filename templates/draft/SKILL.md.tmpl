@@ -74,7 +74,7 @@ full workflow below for paragraphs whose evidence is the author's own tables, fo
 | F2 | **STRUCTURE** — `draftcheck.py router <chapter>` (skip when the Version is known) and `draftcheck.py version-card <part> <n>` (`--full` for the whole corpus paragraphs behind its examples and the chapter's short-paragraph bank); `state.py list <chapter>` for the Versions this manuscript already used | 1–2 |
 | F3 | **FILL GAPS** — a fact the cards lack: `draftcheck.py src --find KEY "<words>"`, then `cards.py add KEY "<the paper's sentence>"` (verbatim-checked). Never from memory, never from the note alone | 0–2 |
 | F4 | **DRAFT + MAP** — the paragraph, then `=== map`, one line per sentence: `<first words> \| KEY#R2 KEY#D1` (`\| -` for a sentence of your own) | 0 |
-| F5 | **CHECK** — `py -3 scripts/para_check.py "<paragraph + map>" --chapter <chapter> [--cap N] [--band LO-HI] [--cites N]`: MAP, NUMBERS, COPIED, LENGTH and SHAPE must pass; STRENGTH, WORDING, FRAMES are REVIEW items. Fix, run once more | 1–2 |
+| F5 | **CHECK** — `py -3 scripts/para_check.py "<paragraph + map>" --chapter <chapter> [--cap N] [--band LO-HI] [--cites N]`: MAP, NUMBERS, COPIED, LENGTH and SHAPE must pass; STRENGTH, WORDING, FRAMES (and AUTHOR, when the lit field-config turns author standards on) are REVIEW items. Fix, run once more | 1–2 |
 | F6 | **RECORD** — `cards.py mark KEY:R2 KEY2:R1 …` and `state.py use …` (several cached source lines at once: `state.py cache --from -`) | 1–2 |
 
 **Budget: ≤10 calls, no subagent.** Rules 1–5 below hold; F1–F5 are how rules 3 and 4 are met here: a
@@ -101,6 +101,16 @@ pass.
   paper's own term replaces the field's (`src --find` shows the paper's wording). FRAMES: a span in 0
   corpus papers is rewritten in attested words or kept with a reason; one `attest.py` batch checks the
   replacements (`../{{FIELD}}-lit/scripts/attest.py --scope style "…" "…"`).
+- **Author standards (1.7.0), only those the lit field-config lists** (`../{{FIELD}}-lit/scripts/author_std.py
+  --list`; all off by default; `../{{FIELD}}-lit/references/register.md` §9). Draft that way from the start.
+  AUTHOR (para_check, REVIEW): A1, no `, so` / `and so` / sentence-initial `So` (a consequence takes `thus`,
+  `therefore`, `as a result`, or no connective); A2, no comma insertion between a subject and its verb
+  (name the thing before the verb) and no sentence over `max_commas` commas (one long sentence without
+  inner commas is preferred). A3: a paper cited earlier in the paragraph is not cited again. A6, in a
+  results paragraph: the reading continues from the result in the author's voice, its evidence is the
+  manuscript's tables and data, then the hypothesis section, then the literature; ask whether each reason
+  holds for both groups compared, and never fill a gap in the logic with a citation. Each item is an
+  author standard, never reported as a corpus norm.
 - **Output slots:** `PARAGRAPH` · `MAP` · `CHECK` (para_check's summary lines) · `REVIEW` (each item:
   kept or fixed, and why) · `LEAVE TO AUTHOR` · `STATE`. Then stop and wait, as rule 1 says.
 - `/{{FIELD}}-lit` is not needed after a fast-lane paragraph (para_check runs its copy, wording and frame

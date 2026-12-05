@@ -15,6 +15,7 @@
 > The distilled DO/DON'T of how our cited literature actually writes, turned into a checklist.
 > `/{{FIELD}}-lit` loads this on every run and checks the author's passage against **§1, §3, §6 and §8**,
 > with **§5** as the domain guard and **§4** as the vocabulary to replace flagged wording with.
+> **§9** (the author's own standards) applies only to the standards field-config turns on.
 > Flag only what a section here — or verbatim corpus evidence — supports. No reason, no change.
 
 ---
@@ -42,6 +43,13 @@
   - R10 · The paragraph verdict — coherence ≠ cohesion
   - R11 · Measurement discipline
   - What survives from the old §8
+- 9. Author standards — OFF unless field-config lists them (A1–A6)
+  - A1 · `so` as a connective
+  - A2 · Comma insertions and comma-heavy sentences
+  - A3 · No repeat citation within a paragraph
+  - A4 · Long sentences the author keeps
+  - A5 · Equal sentence counts
+  - A6 · Results in the author's voice
 
 
 ## 1. Assert, don't explain (the register's iron law)
@@ -108,7 +116,8 @@ The distinction §1 actually wants is about *whose* logic is being strung togeth
 `because` inside a source-attested clause is fine; the problem is us re-deriving an
 established mechanism with our own connectives. That is not decidable by pattern matching,
 and the words themselves are not the tell. **Ask whether the sentence is re-deriving
-something the citation already carries. Do not flag the connective.**
+something the citation already carries. Do not flag the connective.** (When the author
+has turned on §9 A1, `so` is the exception: every `so` gets a row, judged by A1.)
 
 - ❌ AI padding: "…its gains staying private while its losses fall on the insurer." (restates the
   obvious; a scholar just names the put / the moral hazard and cites.)
@@ -316,3 +325,89 @@ tell. Never recommend adding connectives to raise a number.
   `Moreover,` (**92 papers**), `Furthermore,` (**76**), `Additionally,` (**37**),
   `Notably,` (**18**), `Importantly,` (**31**) — **not AI tells in this literature and
   must not be flagged as such** (§6 R4/R5; errata trail in `register-measurements.md`).
+
+## 9. Author standards — OFF unless field-config lists them (A1–A6)
+
+These are the **author's** rules for one manuscript, not the literature's. The corpus may
+use every form below: the parent corpus put a comma insertion between a subject and its
+verb in 107 of its 108 papers, and a clause-joining `, so` in 48. Three rules follow.
+
+1. A standard applies only when `references/field-config.yaml` lists it under
+   `author_standards` (`py -3 scripts/author_std.py --list`). A standard that is off is
+   not mentioned in the report.
+2. Every hit is reported as **author standard**, with this field's corpus count beside it
+   (`py -3 scripts/author_std.py --measure` writes `references/author-standards.json` and
+   prints the tables; run it once after turning A1 or A2 on).
+3. A hit is never called a register fault, and never "the literature does not write
+   this". The corpus count beside it says the opposite.
+
+A1 and A2 are mechanical (`author_std.py`, `commas.py`; the -draft skill's `para_check.py`
+and `draftcheck.py para`, the -polish skill's sweep FOCUS and `scan_appositive.py` print
+them). A3–A6 are judgment rules.
+
+### A1 · `so` as a connective (`so_connective`)
+1. **Relation first.** Read the clause after `so` against the clause before it. If it
+   restates, defines or implements the same decision, the connective claims a relation the
+   prose does not carry (R10): remove it and state the clause directly. If the consequence
+   is obvious, use no connective.
+2. **Then register.** A real consequence is written with `thus`, `therefore` or
+   `as a result`, or as two sentences — not with `, so`, `and so` or a sentence-initial `So`.
+3. **Not affected:** `so that` (purpose), `do so`, `so-called`, `and so on`, `so far`,
+   `so much`, degree `so` (`so large that`), and quotations.
+
+Every `so` in the passage gets a row under R3 (count and verdict). A fix of yours never adds one.
+
+- ❌ Same decision twice: "The three earliest cohorts are pooled into one group, **so** the
+  treatment year is set to the last of them." Pooling the cohorts *is* setting the year.
+  ✅ "We set the treatment year of the three earliest cohorts to the last of them."
+
+### A2 · Comma insertions and comma-heavy sentences (`comma_insertions`, `max_commas`)
+1. **No comma insertion between a subject and its verb**: appositives, lists of variable
+   names, inserted participle phrases (", scaled by lagged total assets, is …"). Name the
+   thing before the verb in the sentence's own order, or write two sentences. Discourse
+   adverbs set off by commas (", however,") are not insertions.
+2. **More than `max_commas` commas → rewrite.** `max_commas: auto` is this field's corpus
+   P90 of commas per sentence. Prefer one long sentence with no inner commas over a
+   comma-chopped one (A4, when on, keeps it long).
+
+`py -3 scripts/commas.py "<paragraph>"` lists both; math and citations are masked first, so
+commas inside `$...$` or a citation list do not count. Every hit gets a row under R3 with
+its rewrite or a reason.
+
+- ❌ "The year terms absorb common shocks, and the remaining controls, $X_i$ and $W_{it}$,
+  are those of equation (1)."
+  ✅ "We include the same control variables $X_i$ and $W_{it}$ as in equation (1) and add
+  year terms to absorb common shocks."
+
+### A3 · No repeat citation within a paragraph (`no_repeat_citation`)
+A paper cited earlier in the same paragraph is not cited again when a later sentence
+describes its method or mechanism. Do not suggest the citation, and do not list it under
+LEAVE TO AUTHOR: the earlier citation already carries it (§1's "let the citation carry the
+why"). Across paragraphs, judge as usual.
+
+### A4 · Long sentences the author keeps (`keep_long_sentences`)
+A sentence the author wrote long stays long: fix its grammar only, never split it, and add
+no content word (no hedge, no "may"). Its length over the P90 is reported once, as a fact;
+once the author keeps it, the record says "kept by the author" and splitting is never
+proposed again. Missing content (a comparison the table makes and the sentence drops) is
+still raised, with the smallest fix that keeps the sentence's structure.
+
+### A5 · Equal sentence counts (`uniform_counts_ok`)
+A run of paragraphs with the same number of sentences is one line in the record, not an
+edit. Never split or add a sentence to break the run; `para_lengths.py` lists it and does
+not fail on it. The other length rules are unchanged.
+
+### A6 · Results in the author's voice (`results_own_voice`)
+A reading of a result (why it happens) continues from the result in the author's voice. It
+does not turn into "X argues … Y also notes …".
+
+1. For each reading sentence ask: **does the reason hold for both groups being compared?**
+   A reason true of both explains nothing; look for a fact that separates them.
+2. **Evidence order:** the manuscript's own tables and data, then the argument the
+   hypothesis section already made, then the literature. Never fill a gap in the logic with
+   a citation.
+3. More cited keys in a results paragraph than the chapter's corpus P90 (`para_check.py`
+   SHAPE, from structure-norms layer F) is a REVIEW item. Own reasoning whose warrant is
+   the table, the data or the hypothesis section is not a defect.
+4. When a 0-paper frame is replaced, replace only the outer frame and keep the words that
+   carry the distinction between the groups.

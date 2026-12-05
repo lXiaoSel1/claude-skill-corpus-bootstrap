@@ -25,6 +25,11 @@
 # sweep_min_freq: 2         # L2 frames: used at least this often in the draft
 # sweep_common_df: 3        # L2: every word in at least this many corpus papers
 # sweep_very_common_df: 15  # L2b: every word in at least this many corpus papers
+# Author standards (1.7.0) are turned on in the lit field-config (author_standards);
+# these two override A1 / A2 for the polish scripts only. auto = follow field-config.
+# sweep_flag_so: auto       # on: FOCUS lists ", so" / "and so" / sentence-initial "So" (rule 9)
+# sweep_flag_commas: auto   # on: FOCUS and scan_appositive list comma insertions and
+#                           # sentences over max_commas commas (rule 10)
 
 # --- other steps ------------------------------------------------------------
 # opener_max_lead_words: 4  # opener_check: words before the first comma that count as a connective

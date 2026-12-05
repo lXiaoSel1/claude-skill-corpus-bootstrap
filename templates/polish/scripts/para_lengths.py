@@ -4,7 +4,9 @@ document order, with {{FIELD}}-lit's sentence splitter (a sentence needs 3+
 words). Rules:
   * a paragraph over `max_sentences` (default 9) sentences -> split it;
   * `uniform_run` (default 3) consecutive paragraphs with the same count ->
-    uniformity flag; runs cross section boundaries, so check the whole text;
+    uniformity flag; runs cross section boundaries, so check the whole text.
+    With the author standard A5 (uniform_counts_ok in the lit field-config,
+    1.7.0) the runs are still listed, as a record line, and do not fail;
   * a sentence longer than `max_words` (default: the corpus words-per-sentence
     P90, as the sweep measures it), citation commands not counted -> shorten it.
 
@@ -69,14 +71,16 @@ for s, ln, n in rows:
         fails += mark == ""
         print("  L%d\t%s\t%d%s" % (ln, s, n, mark))
 
-print("\nuniformity: %d consecutive identical counts (document order):" % RUN)
+A5 = ctx.author_standard("uniform_counts_ok")
+print("\nuniformity: %d consecutive identical counts (document order)%s:"
+      % (RUN, " -- author standard A5: recorded, not changed" if A5 else ""))
 hit = False
 for k in range(len(rows) - RUN + 1):
     win = rows[k:k + RUN]
     if len({r[2] for r in win}) == 1:
         hit = True
         inside = scope is None or any(r[0] in scope for r in win)
-        fails += inside
+        fails += inside and not A5
         print("  %s\t%s|%s\t%d%s" % (",".join("L%d" % r[1] for r in win), win[0][0], win[-1][0],
                                      win[0][2], "" if inside else "   (out of scope)"))
 if not hit:

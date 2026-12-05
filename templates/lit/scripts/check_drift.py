@@ -85,7 +85,8 @@ for f in ("register.md", "cohesion-canon.md", "terms.md", "candidates.md",
 for s in ("attest.py", "cache.py", "textseg.py", "cohesion.py",
           "build_corpus_meta.py", "build_cohesion_norms.py",
           "build_transitions.py", "measure_register.py", "_fieldconfig.py",
-          "_cfgparse.py", "build_exemplars.py", "backfill_cite_keys.py"):
+          "_cfgparse.py", "build_exemplars.py", "backfill_cite_keys.py",
+          "author_std.py", "commas.py"):
     check("scripts/%s exists" % s, os.path.exists(os.path.join(HERE, s)))
 # token built by concatenation so stamp.py's substitution cannot eat the
 # check itself (it did, once -- the check searched for the stamped field name

@@ -310,6 +310,29 @@ It works on a LaTeX manuscript. A full run needs Tier 1; step d2 also needs Tier
 
 Every step that changes the text writes its edits with `rep.py` after the snapshot, and the section's record goes to `.polish/records/<section>.md`. After step f, `sweep.py <section> --since <snapshot>` marks the frames the edits brought in, so each is checked before the section moves on. The skill shows you the first one or two sections and waits; say "batch" (or pass `--batch`) and it continues without stopping.
 
+### Your own writing standards (optional)
+
+The three skills hold your prose to your field's corpus. You may also have rules of your own that the corpus does not follow: the corpus may use a form you do not want in your paper. Version 1.7.0 adds six such rules. They are all off until you turn them on. A hit is reported as your standard, with the corpus count beside it, and never as a style error.
+
+| Name | Rule |
+|---|---|
+| `so_connective` (A1) | No `, so`, `and so` or sentence-initial `So`. If the second clause only restates the first, drop the connective; if it states a consequence, use `thus`, `therefore` or `as a result`. |
+| `comma_insertions` (A2) | No comma insertion between a subject and its verb (`, X and Y, are`), and no sentence with more commas than the corpus's 90th percentile. |
+| `no_repeat_citation` (A3) | A paper cited earlier in a paragraph is not cited again in that paragraph. |
+| `keep_long_sentences` (A4) | A long sentence you keep gets grammar fixes only: it is not split, and no words are added. |
+| `uniform_counts_ok` (A5) | Paragraphs with the same number of sentences are noted, not changed. |
+| `results_own_voice` (A6) | A results paragraph explains a finding in your own voice, from your tables first, then your hypotheses, then the literature. |
+
+Onboarding asks which ones you want. To change them later:
+
+```bash
+py -3 ../ecology-lit/scripts/author_std.py --set so_connective,comma_insertions   # or: --set none
+py -3 ../ecology-lit/scripts/author_std.py --measure   # this corpus's counts for A1 and A2
+py -3 ../ecology-lit/scripts/author_std.py --list
+```
+
+`--set` writes both `field-config.yaml` files. Scripts check A1 and A2 (`para_check.py` in `-draft`, the sweep and `scan_appositive.py` in `-polish`); A3 to A6 are rules the skills follow when they review and revise. The full rules are in section 9 of `-lit`'s `references/register.md`.
+
 ## How it works
 
 The build runs in five tiers. Each tier ends with an acceptance gate: a `check_drift` script plus something you check by eye. The skill stops after every tier and waits for you, except during one-step onboarding (see below).
@@ -436,7 +459,7 @@ The agent starts from `structure-canon.skeleton.md`, the original build's rule f
 py -3 tests/run_selftest.py
 ```
 
-The self-test runs 217 checks in ten parts:
+The self-test runs 231 checks in eleven parts:
 
 1. Unit tests of the template scripts.
 2. An integration run in a temporary folder. It stamps a throwaway field and builds a fixture corpus with planted defects: curly apostrophes, a phrase wrapped across lines, superscript citations, an image-only scan and a one-paragraph brief. It then runs Tiers 0 and 1, which must catch every defect.
@@ -448,6 +471,7 @@ The self-test runs 217 checks in ten parts:
 8. The 1.6.0 changes: the fast lane on a fixture field (`draftcheck.py src`, `cards.py`, `para_check.py` with `--band` and `--cites`, `short_paras.py`, `version-card --full`, `state.py cache --from`), the paragraph shape per chapter, `cohesion.py` on short paragraphs, `measure_register.py --section`, review articles kept out of the style norms, and `onboard.py --reuse-corpus`.
 9. The 1.6.1 changes: `seed_from.py` at Tiers 2 and 3 (imports, partial imports and rereads; a later correction file wins; a job the new taxonomy lacks), and `a2_build.py` and `verify_shards.py` on the imported lines.
 10. The 1.6.2 changes: `recount.py` on a count line followed by a note, the chapter count `check_drift.py` prints, and `measure_verbs.py --write`.
+11. The 1.7.0 changes: the author's standards off on a new field, `author_std.py --set` writing both `field-config.yaml` files, A1 and A2 in `para_check.py`, `draftcheck.py para`, the sweep and `scan_appositive.py`, the `polish.yaml` override, A5 in `para_lengths.py`, and `author_std.py --measure`.
 
 It needs PyMuPDF and `pdftotext`, and it writes nothing outside the temporary folder.
 
@@ -476,6 +500,6 @@ docs/images/                screenshots used in this README
 
 ## License
 
-MIT. See [LICENSE](LICENSE). Version 1.6.3 (2026-10-28).
+MIT. See [LICENSE](LICENSE). Version 1.7.0 (2026-12-05).
 
 Written by Xuan Tang, in a project built on Pedro Sant'Anna's [claude-code-my-workflow](https://github.com/pedrohcgs/claude-code-my-workflow) template for academic work with Claude Code.

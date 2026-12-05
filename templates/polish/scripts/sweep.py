@@ -18,6 +18,11 @@ Frames never run across a citation or a statistic label ("OR 0.41").
 FOCUS lists what falls inside the named sections: the step's to-do list, and
 how well the corpus covers the section (cited papers in the style corpus,
 the section's key words in >= 3 papers; LOW = rule 2 often cannot be met).
+When the lit field-config turns the author standards on (1.7.0), FOCUS also
+lists every clause-joining ", so", "and so" and sentence-initial "So"
+(CONNECTIVE so, rule 9, A1) and every comma insertion between a subject and
+its verb or sentence over max_commas commas (COMMA INSERTIONS, rule 10, A2);
+polish.yaml sweep_flag_so / sweep_flag_commas: on | off override.
 With --since <snapshot> (step a's), FOCUS marks each frame NEW (not in that
 snapshot of the section) or +k (used k more times than there), and lists the
 0-paper frames the snapshot had that the section no longer has: the rule-4
@@ -46,6 +51,11 @@ VERY_COMMON = opts["sweep_very_common_df"]
 CONTROLS = opts["sweep_controls"]
 SINCE = _rp._pop(args, "--since")
 split_sentences = ctx.split_sentences()
+# 1.7.0: the author's standards A1 / A2 (lit register.md §9), off unless the lit
+# field-config lists them; polish.yaml sweep_flag_so / sweep_flag_commas override
+FLAG_SO = ctx.author_standard("so_connective")
+FLAG_COMMAS = ctx.author_standard("comma_insertions")
+AUTHOR = ctx.author_std() if (FLAG_SO or FLAG_COMMAS) else None
 focus = ctx.sections(args) if args else []
 if SINCE and not focus:
     _rp.die("--since compares sections with a snapshot: sweep.py <section> --since <snapshot>")
@@ -290,6 +300,21 @@ for sec in focus:
                  and len(word_df.get(w, ())) <= 2 and len(w) >= 3)
     print("  vocabulary at 0-2 corpus papers: " + ", ".join(
         "%s×%d(df%d)" % (w, c, len(word_df.get(w, ()))) for w, c in vv.most_common()))
+    if FLAG_SO:
+        so_hits = [(ln, s, m) for ln, s in fs for m in AUTHOR.so_hits(s)]
+        print("  CONNECTIVE so (rule 9, author standard A1): %d — each needs a verdict" % len(so_hits))
+        for ln, s, m in so_hits:
+            print("    L%d  …%s…" % (ln, s[max(0, m.start() - 60):m.end() + 50]))
+    if FLAG_COMMAS:
+        import commas  # lit scripts, on the path since ctx.lit_modules()
+        c_hits = [(ln, i, kind, det, s)
+                  for ln, pl in _rp.paragraphs(_rp.section_body(sec))
+                  for i, s, found in commas.scan("\n".join(pl), split_sentences)
+                  for kind, det in found]
+        print("  COMMA INSERTIONS (rule 10, author standard A2): %d — each needs a rewrite or a reason"
+              % len(c_hits))
+        for ln, i, kind, det, s in c_hits:
+            print("    ¶L%d S%d [%s] %s  | %s…" % (ln, i, kind, det, s[:90]))
     print("  sentences over P90:")
     for ln, s in fs:
         n = prose_words(s)

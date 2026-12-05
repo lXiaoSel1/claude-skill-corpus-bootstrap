@@ -1,5 +1,32 @@
 # Changelog — corpus-bootstrap
 
+- **2026-12-05 (1.7.0)** — the author's own writing standards, off by
+  default. Six rules an author added while revising a manuscript with a stamped field. They
+  are kept apart from the corpus measurements because the corpus uses every
+  form they flag: A1 `so_connective` (no `, so` / `and so` / sentence-initial
+  `So`; relation first, and a consequence takes thus / therefore / as a
+  result), A2 `comma_insertions` (no comma insertion between a subject and its
+  verb, no sentence over `max_commas` commas, auto = the corpus P90), A3
+  `no_repeat_citation`, A4 `keep_long_sentences`, A5 `uniform_counts_ok`, A6
+  `results_own_voice`. The lit template gets register.md §9 (A1–A6),
+  `scripts/author_std.py` (`--list`; `--set`, which writes both field-config
+  copies; `--measure`, which writes `references/author-standards.json`;
+  `--selftest`) and `scripts/commas.py`. field-config.yaml ships
+  `author_standards:` empty and `max_commas: auto`. Draft: para_check prints
+  AUTHOR review items and draftcheck para one line, only when A1 or A2 is on.
+  Polish: the sweep's FOCUS prints CONNECTIVE so and COMMA INSERTIONS;
+  scan_appositive lists the kinds `split` and `commas`; para_lengths does not
+  fail on a run of equal counts under A5; polish.yaml `sweep_flag_so` /
+  `sweep_flag_commas` (auto | on | off) override A1 / A2 for polish. The
+  SKILL templates carry the rules (polish rules 9–11, draft F5 and its drafting
+  note, the lit "Author standards" row), and onboarding step 5b asks the
+  author. scan_appositive now prints each paragraph's first line (L) beside pN.
+  On a finance corpus `--measure` reproduces the hand counts: `, so` in 48 of
+  108 papers, commas per sentence P90 4, 47,165 sentences of 10+ words;
+  subject-verb splits 15.5 per 1,000 sentences in 106 papers (14.2 and 107 by
+  hand, before citations were masked). Sentence-initial "So far" is not an A1
+  hit (the instance the rules came from listed it). Selftest part 11 (14
+  checks; 231 in all).
 - **2026-10-28 (1.6.3)** — the front block no longer swallows an introduction
   that opens with no blank line, end marker or heading line. `stage_b_slice.py`
   `front_end`: once FRONT_MIN_CHARS are in and the line before ends a sentence,

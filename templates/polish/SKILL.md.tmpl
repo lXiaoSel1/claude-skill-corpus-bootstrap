@@ -105,6 +105,43 @@ A step whose tier is missing is skipped and named in the record, never faked.
    user says so. When the request says batch or non-interactive (`--batch`),
    render, record and go on without waiting.
 
+Rules 9-11 are the **author's standards** (1.7.0, `{{FIELD}}-lit` register.md
+§9). Each applies only when the lit skill's `references/field-config.yaml`
+lists it under `author_standards` (all off by default; `py -3
+<{{FIELD}}-lit>/scripts/author_std.py --list`). The corpus may use every form
+they flag, so the record calls a hit the author's standard, with the corpus
+count beside it, never a register fault.
+
+9. **`so` (A1, `so_connective`).** The sweep's FOCUS lists every
+   clause-joining `, so`, `and so` and sentence-initial `So` in the section
+   (`CONNECTIVE so`). Each gets a verdict in the record: not a consequence (the
+   clause restates, defines or implements the same decision) → drop the
+   connective and state the clause directly; a consequence → `thus` /
+   `therefore` / `as a result`, or two sentences. The replacement frame is
+   attested as usual (rule 2). A fix of your own never adds one.
+10. **Comma insertions (A2, `comma_insertions`).** No comma insertion between
+   a subject and its verb (", X and Y, are …", ", scaled by lagged total
+   assets, is …"), and no sentence with more than `max_commas` commas (auto =
+   the corpus P90). Name the thing before the verb in the sentence's own
+   order, or write two sentences; one long sentence without inner commas is
+   preferred when A4 is on. The sweep's FOCUS (`COMMA INSERTIONS`) and
+   `scan_appositive.py` (kinds `split`, `commas`) list every hit; each gets a
+   rewrite or a reason in the record. A fix of your own never adds one.
+11. **The judgment standards.** A3 (`no_repeat_citation`): a paper cited
+   earlier in the same paragraph is not cited again, and a sentence about its
+   mechanism is not listed under "left to the author" for lacking a citation.
+   A4 (`keep_long_sentences`): a long sentence the author wrote or kept stays
+   long; fix its grammar only, never split it, add no content word; rule 3's
+   P90 line becomes one line in the record ("kept by the author") and is not
+   proposed again. A5 (`uniform_counts_ok`): a run of equal sentence counts is
+   one line in the record; rule 3's uniformity clause does not apply and
+   `para_lengths.py` does not fail on it. A6 (`results_own_voice`): in a results
+   section, a reading continues from the result in the author's voice; its
+   evidence is the manuscript's tables and data, then the hypothesis section,
+   then the literature; a reason that holds for both groups compared is a
+   finding for the record, and a gap in the logic is never filled with a
+   citation.
+
 ## Steps a–j for one section
 
 **Order.** The letters name the steps; run them in this order:
@@ -141,7 +178,10 @@ the to-do list for e, c and d2, and a coverage line that says OK or LOW (how
 many cited papers are in the style corpus, how many of the section's key
 words are in ≥3 papers). LOW, when under half the key words pass or the
 corpus holds none of three or more cited papers, means rule 2(c) will be
-needed often. L2b is long; act only on its
+needed often. When the author standards A1 / A2 are on, FOCUS also prints
+**CONNECTIVE so** (rule 9) and **COMMA INSERTIONS** (rule 10), each hit with
+its line (polish.yaml `sweep_flag_so` / `sweep_flag_commas`: on | off
+override the field-config for polish). L2b is long; act only on its
 **core** frames (a word pair inside is in 0 papers) and on idioms, stance or
 evaluative frames, or frames that make a claim the source must license
 ("largely point to"). A compositional frame ("are more likely than")
@@ -217,7 +257,10 @@ frames, or quote it with its page. A
 phrase that attest.py found **only** through the suffix family (it says
 "matched ONLY via the suffix family") is THIN unless the concordance shows
 the same form and sense, and hits in boilerplate (conflict-of-interest or
-funding statements) do not count. Write c's edits with `rep.py` before d.
+funding statements) do not count. With A2 on, a split or a merge must not
+create a comma insertion or a sentence over `max_commas` commas (rule 10);
+check the new sentence with `py -3 <{{FIELD}}-lit>/scripts/commas.py
+"<sentence>"`. Write c's edits with `rep.py` before d.
 
 ### d · `/{{FIELD}}-lit` and cohesion
 
@@ -283,11 +326,14 @@ with `rep.py`, then run `sweep.py <section> --since <snapshot>` and
 ```
 py -3 scripts/trial_diff.py <snapshot> <section>     # numbers, cite keys, comments: all MATCH
 py -3 scripts/para_lengths.py <section>              # the length rules, whole manuscript
-py -3 scripts/scan_appositive.py <section>           # rule 5 candidates
+py -3 scripts/scan_appositive.py <section>           # rule 5 candidates (and rule 10 when A2 is on)
 py -3 scripts/words_compare.py                       # optional: sentence length vs corpus chapters
 ```
 Pass: numbers, cite keys and comments identical to the snapshot; no paragraph
-over 9 sentences; no run of 3 equal counts; no sentence over the P90.
+over 9 sentences; no run of 3 equal counts (with A5 on: recorded, not a
+failure); no sentence over the P90 (with A4 on: a sentence the author keeps is
+recorded, not split); with A2 on, every rule-10 hit (`split`, `commas`) in the
+section rewritten or given a reason.
 trial_diff also compares the numbers block by block (one block per page
 comment, or per cited study): MOVED? (a number now sits in another study's
 block) and ORDER? (a block's numbers changed order) do not fail the step, but
@@ -402,7 +448,7 @@ py -3 scripts/render_section.py <sec>                              # j
 | `doctor.py` | — | environment, siblings, tiers, library index; which steps are ready |
 | `manuscript.py` | — | the manuscript's sections, aliases, bibliography (`py -3 scripts/manuscript.py main.tex`) |
 | `snapshot.py` | a | save sections; `--list` |
-| `sweep.py` | b / f | whole-manuscript register sweep, FOCUS with coverage, L2b core / compositional, positive controls; `--since <snapshot>` marks the frames an edit brought in |
+| `sweep.py` | b / f | whole-manuscript register sweep, FOCUS with coverage, L2b core / compositional, positive controls; `--since <snapshot>` marks the frames an edit brought in; CONNECTIVE so (rule 9) and COMMA INSERTIONS (rule 10) when A1 / A2 are on |
 | `cohesion_loop.py` | d | `{{FIELD}}-lit`'s cohesion.py on every paragraph of 3+ sentences; every join |
 | `opener_check.py` | d2 | paragraph openers, leading connectives and repeated first-three-word frames against corpus openers |
 | `source_term_check.py` | e | (key, term) pairs searched in the cited paper, abbreviations both ways |
@@ -412,7 +458,7 @@ py -3 scripts/render_section.py <sec>                              # j
 | `note_terms.py` | e / h2 | quoted source sentences in reading notes, with pages |
 | `trial_diff.py` | g | numbers, cite keys, comments vs a snapshot; numbers block by block |
 | `para_lengths.py` | g / i | sentences per paragraph, uniform runs, long sentences |
-| `scan_appositive.py` | g | tails after a comma: noun phrases, with-absolutes, participles |
+| `scan_appositive.py` | g | tails after a comma: noun phrases, with-absolutes, participles; comma insertions and sentences over `max_commas` commas when A2 is on (rule 10); each line names the paragraph (pN) and its first line (L) |
 | `words_compare.py` | g | sentence length vs corpus chapter slices (optional) |
 | `sent_diff.py` | h2 | changed sentences per source block (page comment or cited study), and each change of claim strength (STRONGER? / HEDGE LOST?) |
 | `compile.py` | i | compile the user's main.tex, report warnings, pages and split citations; `--dry-run` shows the engine |
@@ -442,4 +488,9 @@ snapshot, a tier missing).
   counts.py reports 0 page comments.
 - The split-citation check needs hyperref links in the PDF.
 - scan_appositive.py lists a with or participle tail only when it ends the
-  sentence; one in mid-sentence (", with X, the rate …") is found by reading.
+  sentence; with A2 on, a mid-sentence insertion is listed when a verb follows
+  it (kind `split`). One that does not end before a verb (", with X, the rate
+  …") is still found by reading.
+- The author standards' A1 / A2 patterns are English-only regular expressions:
+  a `split` needs one of a fixed list of verbs after the insertion, and a
+  degree `so` after a comma (", so large that") is listed for a verdict.

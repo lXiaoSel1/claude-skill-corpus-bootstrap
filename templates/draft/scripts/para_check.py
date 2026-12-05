@@ -28,8 +28,12 @@ Checks (each prints one line, then the items to fix or review):
   FRAMES     word pairs in 0 corpus papers (and the spans around them), words in
              0-2 papers -- the style-safe corpus, one pass for the paragraph
   CITATIONS  keys per citation command (how many share a block)
-Exit 1 when MAP, NUMBERS, COPIED, LENGTH or SHAPE fails; STRENGTH, WORDING and
-FRAMES are REVIEW items, kept or fixed by judgment.
+  AUTHOR     only when the lit field-config lists them (1.7.0, -lit register.md
+             §9): A1 ", so" / "and so" / sentence-initial "So"; A2 a comma
+             insertion between a subject and its verb, or a sentence over
+             max_commas commas. The author's standard, not a corpus norm
+Exit 1 when MAP, NUMBERS, COPIED, LENGTH or SHAPE fails; STRENGTH, WORDING,
+FRAMES and AUTHOR are REVIEW items, kept or fixed by judgment.
 
 RUN
     py -3 scripts/para_check.py <input> [--chapter <job>] [--cap WORDS] [--band LO-HI] [--cites N]
@@ -477,9 +481,20 @@ def main():
     print("CITATIONS: %d keys in %d commands · in blocks of 2+: %d (%d%%)" % (
         n_cite_keys, len(cmds), in_blocks, 100 * in_blocks // max(1, n_cite_keys)))
 
-    n_review = len(st) + len(wording) + len(spans)
-    print("\nRESULT: %s · review items %d (strength %d, wording %d, frames %d)" % (
-        ("FIX " + ", ".join(must)) if must else "all must-pass checks OK", n_review, len(st), len(wording), len(spans)))
+    # ---- AUTHOR: the author's standards A1 / A2, only when field-config lists them ----
+    import author_std  # the lit scripts, on the path through draftcheck
+    a_items = author_std.review_items(para, split_sentences)
+    a_on = [n for n in ("so_connective", "comma_insertions") if author_std.enabled(n)]
+    if a_on:
+        print("AUTHOR (%s; author standard, not a corpus norm): %d"
+              % (", ".join(a_on), len(a_items)))
+        for i, kind, det, s in a_items[:SHOW]:
+            print("   REVIEW S%d [%s] %s  | %s..." % (i, kind, det, s[:90]))
+
+    n_review = len(st) + len(wording) + len(spans) + len(a_items)
+    print("\nRESULT: %s · review items %d (strength %d, wording %d, frames %d%s)" % (
+        ("FIX " + ", ".join(must)) if must else "all must-pass checks OK", n_review, len(st), len(wording),
+        len(spans), (", author %d" % len(a_items)) if a_on else ""))
     sys.exit(1 if must else 0)
 
 

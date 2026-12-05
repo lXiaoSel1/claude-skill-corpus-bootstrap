@@ -2019,13 +2019,131 @@ def v162(tmp):
           (out.strip()[-80:] if rc else head[:80]).replace("\n", " "))
 
 
+# ---------------------------------------------------------------- part 11
+# 1.7.0: the author's standards (lit register.md §9). Off by default; turned on
+# with author_std.py --set; A1 / A2 printed by para_check, draftcheck para, the
+# polish sweep and scan_appositive; A5 stops para_lengths failing on a run.
+def v170(tmp):
+    print("\npart 11: 1.7.0 -- author standards, off by default")
+    root = os.path.join(tmp, "p3")
+    ms_dir, skills = os.path.join(root, "paper"), os.path.join(root, "skills")
+    lit, draft, pol = (os.path.join(skills, "fx3-" + s) for s in ("lit", "draft", "polish"))
+    au = os.path.join(lit, "scripts", "author_std.py")
+    d = os.path.join(tmp, "p11")
+    os.makedirs(d)
+
+    def w(path, text):
+        with open(path, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(text)
+        return path
+
+    def prun(script, *args):
+        return run([os.path.join(pol, "scripts", script)] + list(args), cwd=root)
+
+    def agree():
+        rc, out = run([os.path.join(lit, "scripts", "check_drift.py")])
+        line = next((x for x in out.splitlines() if "field-config.yaml agrees between lit and draft" in x), "")
+        return line.lstrip().startswith("PASS"), line.strip()[:80]
+
+    rc1, o1 = run([au, "--selftest"])
+    rc2, o2 = run([os.path.join(lit, "scripts", "commas.py"), "--selftest"])
+    check("author_std.py and commas.py selftests pass in a stamped lit skill",
+          rc1 == 0 and "all passed" in o1 and rc2 == 0 and "8 of 8 passed" in o2, (o1 + o2).strip()[-80:])
+    rc, out = run([au, "--list"])
+    check("a fresh stamp has every author standard off (--list)",
+          rc == 0 and out.count(" off ") == 6 and " ON " not in out and "parent corpus P90" in out,
+          out.strip()[-80:])
+
+    pc = os.path.join(draft, "scripts", "para_check.py")
+    dc = os.path.join(draft, "scripts", "draftcheck.py")
+    para = ("Relief under MAP-21 cut required contributions, so sponsors paid less \\citep{Map2021}. "
+            "The remaining plans, those with deficits, are the largest group \\citep{Map2021}.")
+    pf = w(os.path.join(d, "pc.txt"), para + "\n=== map\nRelief under MAP-21 | Map2021#R1\n"
+           "The remaining plans | Map2021#R1\n")
+    pp = w(os.path.join(d, "para.txt"), para + "\n")
+    rc, out0 = run([pc, pf, "--band", "5-200", "--cites", "3"])
+    rc, dout0 = run([dc, "para", pp])
+    check("off: para_check prints no AUTHOR line and draftcheck para no author-standards line",
+          "AUTHOR (" not in out0 and ", author " not in out0 and "author standards" not in dout0,
+          out0.strip()[-70:])
+
+    rc, out = run([au, "--set", "so_connective,comma_insertions,uniform_counts_ok"])
+    dcfg = open(os.path.join(draft, "references", "field-config.yaml"), encoding="utf-8").read()
+    ok, line = agree()
+    check("--set writes the list into BOTH field-config copies; check_drift still finds them in agreement",
+          rc == 0 and "  - so_connective\n  - comma_insertions\n  - uniform_counts_ok\n" in dcfg and ok,
+          line or out.strip()[-80:])
+    rc, out = run([au, "--set", "so_connective,typo_name"])
+    check("--set refuses a name that is not a standard", rc != 0 and "typo_name" in out, out.strip()[-60:])
+
+    rc, out1 = run([pc, pf, "--band", "5-200", "--cites", "3"])
+    a_line = next((x for x in out1.splitlines() if x.startswith("AUTHOR (")), "")
+    rc, dout1 = run([dc, "para", pp])
+    check("on: para_check AUTHOR lists the so and the subject-verb split as REVIEW items",
+          "so_connective, comma_insertions" in a_line and a_line.rstrip().endswith(": 2")
+          and "[so]" in out1 and "[split] , those with deficits, are" in out1 and ", author 2)" in out1,
+          a_line[:80])
+    check("on: draftcheck para prints the author-standards line with both hits",
+          "author standards (A1 so / A2 commas" in dout1 and "[, those with deficits, are]" in dout1,
+          dout1.strip()[-70:])
+
+    ms = w(os.path.join(ms_dir, "a170.tex"),
+           "\\documentclass{article}\n\\begin{document}\n\\section{Results}\\label{sec:results}\n"
+           "Claims rose in every state, so workers filed more appeals. Rates fell.\n\n"
+           "The remaining states, those with new rules, are the largest group. Rates fell.\n\n"
+           "Appeals rose in each year. Rates fell.\n\\end{document}\n")
+    rc, sw1 = prun("sweep.py", "results", "--manuscript", ms)
+    so_line = next((x for x in sw1.splitlines() if "CONNECTIVE so" in x), "")
+    ci_line = next((x for x in sw1.splitlines() if "COMMA INSERTIONS" in x), "")
+    check("on: sweep FOCUS lists CONNECTIVE so (1) and COMMA INSERTIONS (1)",
+          rc == 0 and "): 1 " in so_line and "): 1 " in ci_line and "workers filed more appeals" in sw1,
+          (so_line + " | " + ci_line)[:90])
+    yaml = w(os.path.join(d, "polish.yaml"), "sweep_flag_so: off\n")
+    rc, sw2 = prun("sweep.py", "results", "--manuscript", ms, "--config", yaml)
+    check("polish.yaml sweep_flag_so: off overrides field-config for the sweep",
+          rc == 0 and "CONNECTIVE so" not in sw2 and "COMMA INSERTIONS" in sw2, sw2.strip()[-60:])
+    rc, sa = prun("scan_appositive.py", "results", "--manuscript", ms)
+    check("on: scan_appositive lists the split with its paragraph and line",
+          rc == 0 and re.search(r"results p2 L\d+ S1 \[split\]: , those with new rules, are", sa)
+          and "1 for rule 10" in sa, sa.strip()[-80:])
+    ly = w(os.path.join(d, "lengths.yaml"), "max_words: 100\n")     # the run is the only rule in play
+    rc_on, pl_on = prun("para_lengths.py", "results", "--manuscript", ms, "--config", ly)
+    run([au, "--set", "so_connective,comma_insertions"])
+    rc_off, pl_off = prun("para_lengths.py", "results", "--manuscript", ms, "--config", ly)
+    check("A5: a run of equal counts is listed either way; it fails only when A5 is off",
+          rc_on == 0 and "author standard A5" in pl_on and rc_off == 1 and "author standard A5" not in pl_off
+          and re.search(r"uniformity[^\n]*\n\s+L\d+,L\d+,L\d+", pl_off), "on %d / off %d" % (rc_on, rc_off))
+
+    rc, out = run([au, "--measure"])
+    js = os.path.join(lit, "references", "author-standards.json")
+    m = json.load(open(js, encoding="utf-8")) if os.path.isfile(js) else {}
+    rc2, lst = run([au, "--list"])
+    check("--measure writes this corpus's counts; max_commas: auto then reads its P90",
+          rc == 0 and isinstance(m.get("commas_p90"), int) and "clause-joining ', so'" in m.get("so_family", {})
+          and "max_commas: %s (corpus P90)" % m.get("commas_p90") in lst, (out + lst).strip()[-80:])
+
+    rc, out = run([au, "--set", "none"])
+    rc2, lst = run([au, "--list"])
+    ok, line = agree()
+    check("--set none turns every standard off again in both copies",
+          rc == 0 and " ON " not in lst and ok, line)
+
+    T = os.path.join(FACTORY, "templates")
+    reg = open(os.path.join(T, "lit", "references", "register.md"), encoding="utf-8").read()
+    cfg = open(os.path.join(T, "field-config.yaml"), encoding="utf-8").read()
+    check("templates: register.md §9 names A1-A6; field-config ships author_standards empty",
+          all("### A%d " % i in reg for i in range(1, 7)) and re.search(r"\nauthor_standards:\n(#|max_commas)", cfg)
+          and "\nmax_commas: auto" in cfg)
+
+
 def main():
     keep = "--keep" in sys.argv
     tmp = tempfile.mkdtemp(prefix="cb-selftest-")
     try:
         # a crash is a FAIL, never an abort -- run against an OLD factory the
         # suite must still report every check it can (qualification run)
-        for part in (unit_tests, integration, onboard_polish, canon_tier4, review_fixes, v140, v150, v160, v161, v162):
+        for part in (unit_tests, integration, onboard_polish, canon_tier4, review_fixes, v140, v150, v160, v161, v162,
+                     v170):
             try:
                 part(tmp)
             except Exception as e:  # noqa: BLE001

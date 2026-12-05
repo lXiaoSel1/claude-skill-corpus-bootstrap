@@ -49,6 +49,8 @@ DEFAULTS = {
     "sweep_common_df": 3,
     "sweep_very_common_df": 15,
     "sweep_min_freq": 2,
+    "sweep_flag_so": "auto",        # 1.7.0: auto = the lit field-config's author_standards
+    "sweep_flag_commas": "auto",    # (so_connective / comma_insertions); on / off override
     "opener_max_lead_words": 4,
     "cohesion_section": "",
     "slice_chapters": [],
@@ -164,6 +166,28 @@ class Ctx(object):
             die("the lit skill has no corpus manifest yet -- build Tier 0 first")
         return attest, textseg
 
+    def author_std(self):
+        """The lit sibling's author_std module (1.7.0, register.md §9), or None
+        when the lit skill predates it."""
+        p = self.lit_scripts()
+        if p not in sys.path:
+            sys.path.insert(0, p)
+        try:
+            import author_std
+            return author_std
+        except ImportError:
+            return None
+
+    def author_standard(self, name):
+        """Is the author standard `name` on? The lit field-config's
+        author_standards list decides (all off by default); polish.yaml's
+        sweep_flag_so / sweep_flag_commas, when not auto, override A1 / A2."""
+        key = {"so_connective": "sweep_flag_so", "comma_insertions": "sweep_flag_commas"}.get(name)
+        if key and self.opts[key] is not None:
+            return self.opts[key]
+        mod = self.author_std()
+        return bool(mod and mod.enabled(name, self.lit_config()))
+
     def split_sentences(self):
         """The lit sibling's abbreviation-aware splitter (no corpus needed);
         a plain one when the lit skill is not there."""
@@ -236,6 +260,9 @@ class Ctx(object):
                 o[k] = int(o[k])
             if str(o["max_words"]).strip().lower() != "auto":
                 o["max_words"] = int(o["max_words"])
+            for k in ("sweep_flag_so", "sweep_flag_commas"):        # None = follow field-config
+                v = str(o[k]).strip().lower()
+                o[k] = None if v == "auto" else v not in ("off", "false", "no", "0")
             for k in ("sweep_controls", "slice_chapters"):
                 if isinstance(o[k], str):
                     o[k] = [o[k]] if o[k] else []

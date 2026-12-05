@@ -7,10 +7,17 @@ their own (rule 5). Each candidate prints with its kind:
   -ing  a participle phrase that ends the sentence (", suggesting that ...",
         ", covering ..."). Prepositions ending in -ing ("including", "during",
         "according to") are skipped.
+  split  a comma insertion between a subject and its verb (", X and Y, are ...",
+        ", scaled by lagged total assets, is ...") -- rule 10, author standard A2;
+  commas a sentence with more than max_commas commas -- rule 10, A2.
 with and -ing tails are listed only after a main clause (five or more words
 before the comma), not after an opening adverbial. Rewrite the real ones as
 clauses. List items, a subject after an opening adverbial, and a participle
-whose subject is the main clause's also match: read each.
+whose subject is the main clause's also match: read each. split and commas
+print only when the lit field-config lists comma_insertions (or polish.yaml
+sweep_flag_commas: on); they come from the lit skill's scripts/commas.py
+(math and citations masked first) and are the author's standard, not a
+corpus norm. Each line names the paragraph (pN) and its first line (L).
 
 RUN
     py -3 scripts/scan_appositive.py [section ...] [--first N]   # N: only each section's first N paragraphs
@@ -49,17 +56,32 @@ def after_main_clause(t, pos):
     return len(t[start + 1:pos].split()) >= 5
 
 
-n = 0
+A2 = ctx.author_standard("comma_insertions")     # 1.7.0, rule 10
+if A2:
+    ctx.lit_modules()                           # puts the lit scripts on the path
+    import commas  # noqa: E402
+    split_sentences = ctx.split_sentences()
+
+n = n10 = 0
 for sec in ctx.sections(ctx.args):
-    paras = ["\n".join(pl) for _, pl in _rp.paragraphs(_rp.section_body(sec))]
+    paras = [(ln, "\n".join(pl)) for ln, pl in _rp.paragraphs(_rp.section_body(sec))]
     if first:
         paras = paras[:int(first)]
-    for i, p in enumerate(paras, 1):
+    for i, (ln, p) in enumerate(paras, 1):
         t = re.sub(r"\s+", " ", strip_cites(p))
         found = [(m.start(), "noun", m) for m in PAT.finditer(t)]
         found += [(m.start(), kind, m) for kind, rx in (("with", WITH), ("-ing", ING))
                   for m in rx.finditer(t) if after_main_clause(t, m.start())]
         for _, kind, m in sorted(found, key=lambda x: x[0]):
             n += 1
-            print("%s p%d [%s]: ...%s" % (sec.key, i, kind, t[max(0, m.start() - 60):m.end()]))
-print("%d candidate(s)" % n)
+            print("%s p%d L%d [%s]: ...%s" % (sec.key, i, ln, kind, t[max(0, m.start() - 60):m.end()]))
+        if A2:
+            for j, s, hits in commas.scan(p, split_sentences):
+                for kind, det in hits:
+                    n10 += 1
+                    print("%s p%d L%d S%d [%s]: %s  | %s..." % (sec.key, i, ln, j, kind, det, s[:100]))
+if A2:
+    print("%d candidate(s) for rule 5; %d for rule 10 (author standard A2: comma insertions / over %d commas)"
+          % (n, n10, commas.MAX_COMMAS))
+else:
+    print("%d candidate(s)" % n)
