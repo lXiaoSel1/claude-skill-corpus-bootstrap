@@ -100,16 +100,19 @@ manuscript_tables:
 
 # Author standards (1.7.0): the AUTHOR's own writing rules, not corpus norms --
 # the corpus may use every form they flag, and a hit is reported as "author
-# standard" with the corpus count beside it. All OFF until listed here, one item
-# per standard (the -lit copy is the one the scripts read). See the -lit skill's
+# standard" with the corpus count beside it. All OFF until listed under the key,
+# one item per standard: `py -3 scripts/author_std.py --set so_connective,...`
+# writes this copy and the -draft copy (check_drift wants the two to agree); by
+# hand, delete the '#' of a line below in both. See the -lit skill's
 # register.md §9 and `py -3 scripts/author_std.py --list`.
+author_standards:
 #   - so_connective        # A1 ", so" / "and so" / "So": thus / therefore / as a result
 #   - comma_insertions     # A2 no comma insertion between subject and verb; <= max_commas
 #   - no_repeat_citation   # A3 a paper cited earlier in the paragraph is not cited again
 #   - keep_long_sentences  # A4 a long sentence the author keeps: grammar only, never split
 #   - uniform_counts_ok    # A5 equal sentence counts in a run: recorded, not changed
 #   - results_own_voice    # A6 results readings: own tables -> hypotheses -> literature
-author_standards:
 # A2's comma limit per sentence: auto = the style-safe corpus P90 that
-# `author_std.py --measure` records (run it once after turning A1 or A2 on)
+# `author_std.py --measure` records (run it once after turning A1 or A2 on);
+# until then there is no limit and A2 lists comma insertions only
 max_commas: auto

@@ -122,11 +122,13 @@ count beside it, never a register fault.
 10. **Comma insertions (A2, `comma_insertions`).** No comma insertion between
    a subject and its verb (", X and Y, are …", ", scaled by lagged total
    assets, is …"), and no sentence with more than `max_commas` commas (auto =
-   the corpus P90). Name the thing before the verb in the sentence's own
-   order, or write two sentences; one long sentence without inner commas is
-   preferred when A4 is on. The sweep's FOCUS (`COMMA INSERTIONS`) and
-   `scan_appositive.py` (kinds `split`, `commas`) list every hit; each gets a
-   rewrite or a reason in the record. A fix of your own never adds one.
+   the corpus P90; before `author_std.py --measure` has run there is no limit
+   and only the insertions are listed). Name the thing before the verb in the
+   sentence's own order, or write two sentences; one long sentence without
+   inner commas is preferred over a comma-chopped one. The sweep's FOCUS
+   (`COMMA INSERTIONS`) and `scan_appositive.py` (kinds `split`, `commas`)
+   list every hit; each gets a rewrite or a reason in the record. A fix of
+   your own never adds one.
 11. **The judgment standards.** A3 (`no_repeat_citation`): a paper cited
    earlier in the same paragraph is not cited again, and a sentence about its
    mechanism is not listed under "left to the author" for lacking a citation.

@@ -317,7 +317,7 @@ py -3 scripts/tier_status.py ecology
 | 名称 | 规则 |
 |---|---|
 | `so_connective`（A1） | 不用 `, so`、`and so` 和句首 `So`。后一句只是重复前一句时，去掉连接词；确实是结果时，用 `thus`、`therefore` 或 `as a result`。 |
-| `comma_insertions`（A2） | 主语和动词之间不夹逗号插入语（`, X and Y, are`），一句的逗号数不超过语料的第 90 百分位。 |
+| `comma_insertions`（A2） | 主语和动词之间不夹逗号插入语（`, X and Y, are`），一句的逗号数不超过语料的第 90 百分位。没跑 `--measure` 之前只查插入语。 |
 | `no_repeat_citation`（A3） | 段落前面已经引用过的文献，同一段里不再重复引用。 |
 | `keep_long_sentences`（A4） | 你保留的长句只改语法，不拆开，也不加词。 |
 | `uniform_counts_ok`（A5） | 相邻几段句数相同，只记录，不改。 |
@@ -459,7 +459,7 @@ py -3 ../ecology-draft/scripts/check_canon_quotes.py
 py -3 tests/run_selftest.py
 ```
 
-共 231 项检查，分十一部分：
+共 236 项检查，分十一部分：
 
 1. 对模板脚本的单元测试。
 2. 在临时文件夹里的集成测试：先生成一个一次性的领域，再造一份故意埋了缺陷的测试语料（弯引号、跨行断开的短语、上标引用、纯图片的扫描件、只有一段的简报），然后跑第 0、1 关，每个缺陷都必须被抓出来。
@@ -471,7 +471,7 @@ py -3 tests/run_selftest.py
 8. 1.6.0 的改动：在测试领域上跑快速通道（`draftcheck.py src`、`cards.py`、带 `--band` 和 `--cites` 的 `para_check.py`、`short_paras.py`、`version-card --full`、`state.py cache --from`），按章节测的段落形状，`cohesion.py` 对短段落的处理，`measure_register.py --section`，把综述文章排除在文风规范之外，以及 `onboard.py --reuse-corpus`。
 9. 1.6.1 的改动：`seed_from.py` 在第 2、3 关的导入（整篇导入、部分导入和重读；后一份修正文件优先；新分类里没有的旧章节），以及 `a2_build.py`、`verify_shards.py` 对导入行的处理。
 10. 1.6.2 的改动：`recount.py` 读后面带注释的句数行、`check_drift.py` 打印的章数，以及 `measure_verbs.py --write`。
-11. 1.7.0 的改动：新领域的作者标准默认关闭，`author_std.py --set` 写两份 `field-config.yaml`，A1、A2 在 `para_check.py`、`draftcheck.py para`、sweep 和 `scan_appositive.py` 里的输出，`polish.yaml` 覆盖开关，`para_lengths.py` 里的 A5，以及 `author_std.py --measure`。
+11. 作者标准（1.7.0，含 1.7.1 的修复）：新领域默认关闭，`author_std.py --set` 写两份 `field-config.yaml`（列表中间有空行也能写对），A1、A2 在 `para_check.py`、`draftcheck.py para`、sweep 和 `scan_appositive.py` 里的输出，`polish.yaml` 覆盖开关（值写错会停下报错），`para_lengths.py` 里的 A4 和 A5，早于 1.7.0 的 lit skill，以及 `author_std.py --measure`。
 
 自检需要 PyMuPDF 和 `pdftotext`，除临时文件夹外不写任何文件。
 
@@ -500,6 +500,6 @@ docs/images/                README 用到的截图
 
 ## 许可证
 
-MIT，见 [LICENSE](LICENSE)。版本 1.7.0（2026-12-05）。
+MIT，见 [LICENSE](LICENSE)。版本 1.7.1（2026-12-05）。
 
 作者：Xuan Tang。本项目在 Pedro Sant'Anna 的 [claude-code-my-workflow](https://github.com/pedrohcgs/claude-code-my-workflow) 基础上开发，那是一个用 Claude Code 做学术工作的模板。

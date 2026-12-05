@@ -183,9 +183,12 @@ class Ctx(object):
         author_standards list decides (all off by default); polish.yaml's
         sweep_flag_so / sweep_flag_commas, when not auto, override A1 / A2."""
         key = {"so_connective": "sweep_flag_so", "comma_insertions": "sweep_flag_commas"}.get(name)
-        if key and self.opts[key] is not None:
-            return self.opts[key]
         mod = self.author_std()
+        if key and self.opts[key] is not None:
+            if self.opts[key] and mod is None:
+                die("%s: %s: on needs the lit skill's scripts/author_std.py and commas.py (1.7.0);"
+                    " refresh the lit skill's scripts, or set it to auto" % (self.config_file, key))
+            return self.opts[key]
         return bool(mod and mod.enabled(name, self.lit_config()))
 
     def split_sentences(self):
@@ -261,8 +264,15 @@ class Ctx(object):
             if str(o["max_words"]).strip().lower() != "auto":
                 o["max_words"] = int(o["max_words"])
             for k in ("sweep_flag_so", "sweep_flag_commas"):        # None = follow field-config
-                v = str(o[k]).strip().lower()
-                o[k] = None if v == "auto" else v not in ("off", "false", "no", "0")
+                v = "" if o[k] is None else str(o[k]).strip().lower()
+                if v in ("", "auto"):
+                    o[k] = None
+                elif v in ("on", "true", "yes", "1"):
+                    o[k] = True
+                elif v in ("off", "false", "no", "0"):
+                    o[k] = False
+                else:
+                    die("%s: %s: %r is not auto, on or off" % (self.config_file, k, o[k]))
             for k in ("sweep_controls", "slice_chapters"):
                 if isinstance(o[k], str):
                     o[k] = [o[k]] if o[k] else []

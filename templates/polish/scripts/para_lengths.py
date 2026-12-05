@@ -9,6 +9,8 @@ words). Rules:
     1.7.0) the runs are still listed, as a record line, and do not fail;
   * a sentence longer than `max_words` (default: the corpus words-per-sentence
     P90, as the sweep measures it), citation commands not counted -> shorten it.
+    With the author standard A4 (keep_long_sentences, 1.7.1) the long sentences
+    are still listed, as record lines (grammar only, never split), and do not fail.
 
 Named sections narrow what FAILS (a long paragraph, a run touching them,
 their long sentences); the whole-manuscript tables are printed either way.
@@ -91,7 +93,9 @@ if str(o["max_words"]).lower() == "auto":
     how = "corpus P90"
 else:
     MAXW, how = o["max_words"], "polish.yaml max_words"
-print("\nsentences over %d words (%s)%s:" % (MAXW, how, "" if scope is None else " in " + ", ".join(sorted(scope))))
+A4 = ctx.author_standard("keep_long_sentences")
+print("\nsentences over %d words (%s)%s%s:" % (MAXW, how, "" if scope is None else " in " + ", ".join(sorted(scope)),
+                                              " -- author standard A4: recorded, not split" if A4 else ""))
 long_n = 0
 for sec in ctx.ms.sections:
     if scope is not None and sec.key not in scope:
@@ -103,7 +107,7 @@ for sec in ctx.ms.sections:
             print("  L%d\t%s\t%dw  %s…" % (ln, sec.key, n, snt[:90]))
 if not long_n:
     print("  none")
-fails += long_n
+fails += 0 if A4 else long_n
 
 print("\nper paragraph:")
 for s, ln, n in rows:

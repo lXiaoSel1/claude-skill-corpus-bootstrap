@@ -1,5 +1,27 @@
 # Changelog — corpus-bootstrap
 
+- **2026-12-05 (1.7.1)** — fixes from a two-axis review of 1.7.0 (standards,
+  spec), each with a regression check. `commas.py`: an escaped `\$`
+  no longer opens math and swallows the text up to the next `$`; `\,` and
+  `{,}` inside a number are thousands separators, not commas; `, respectively,`
+  is not an insertion; a sentence of fewer than 3 words gets no number, so
+  AUTHOR's S-numbers match para_check's MAP. `max_commas: auto` before
+  `--measure` is no limit (only insertions are listed): a finance corpus's P90
+  (4) was the working threshold, against Rules 2. A1 reads one table of non-connective
+  followers for `, so`, `; so`, `and so` and sentence-initial `So`, shared
+  with `--measure`: `and so far / much` and the inversion `so did prices` are
+  no longer hits. `author_std.py --set` replaces every item of the list (a
+  blank line inside it left items behind) and reads the file back. The
+  field-config template puts the commented examples under `author_standards:`,
+  so deleting a `#` turns one on (above the key it fed `manuscript_tables`).
+  Draft para_check and draftcheck para run when the lit skill predates 1.7.0;
+  polish.yaml `sweep_flag_so` / `sweep_flag_commas` take auto (or empty), on
+  or off and stop on anything else (a typo was read as on), and on with an old
+  lit skill stops with what to refresh. para_lengths lists sentences over
+  `max_words` as record lines under A4, without failing. Polish rule 10 prefers
+  a long sentence without inner commas whether or not A4 is on, as register.md
+  §9 does; §9 A1 points to R9 and uses a neutral example. Selftest part 11: 19
+  checks (236 in all).
 - **2026-12-05 (1.7.0)** — the author's own writing standards, off by
   default. Six rules an author added while revising a manuscript with a stamped field. They
   are kept apart from the corpus measurements because the corpus uses every

@@ -2048,10 +2048,11 @@ def v170(tmp):
     rc1, o1 = run([au, "--selftest"])
     rc2, o2 = run([os.path.join(lit, "scripts", "commas.py"), "--selftest"])
     check("author_std.py and commas.py selftests pass in a stamped lit skill",
-          rc1 == 0 and "all passed" in o1 and rc2 == 0 and "8 of 8 passed" in o2, (o1 + o2).strip()[-80:])
+          rc1 == 0 and "selftest: all passed" in o1 and rc2 == 0 and "selftest: all passed" in o2,
+          (o1 + o2).strip()[-80:])
     rc, out = run([au, "--list"])
-    check("a fresh stamp has every author standard off (--list)",
-          rc == 0 and out.count(" off ") == 6 and " ON " not in out and "parent corpus P90" in out,
+    check("a fresh stamp has every author standard off, and no comma ceiling before --measure (--list)",
+          rc == 0 and out.count(" off ") == 6 and " ON " not in out and "max_commas: none (not measured" in out,
           out.strip()[-80:])
 
     pc = os.path.join(draft, "scripts", "para_check.py")
@@ -2066,6 +2067,26 @@ def v170(tmp):
     check("off: para_check prints no AUTHOR line and draftcheck para no author-standards line",
           "AUTHOR (" not in out0 and ", author " not in out0 and "author standards" not in dout0,
           out0.strip()[-70:])
+
+    # a lit skill stamped before 1.7.0 has neither author_std.py nor commas.py
+    hidden = [os.path.join(lit, "scripts", f) for f in ("author_std.py", "commas.py")]
+    for h in hidden:
+        os.replace(h, h + ".hidden")
+    try:
+        rc, out_old = run([pc, pf, "--band", "5-200", "--cites", "3"])
+        rc, dout_old = run([dc, "para", pp])
+        check("an older lit skill (no author_std.py): para_check and draftcheck para still run",
+              "RESULT:" in out_old and "Traceback" not in out_old + dout_old and "sentences:" in dout_old,
+              (out_old + dout_old).strip()[-80:])
+        yon = w(os.path.join(d, "so_on.yaml"), "sweep_flag_so: on\n")
+        ms0 = w(os.path.join(ms_dir, "a170old.tex"), "\\documentclass{article}\n\\begin{document}\n"
+                "\\section{Results}\\label{sec:results}\nRates fell in every state. Rates fell.\n\\end{document}\n")
+        rc, sw_old = prun("sweep.py", "results", "--manuscript", ms0, "--config", yon)
+        check("an older lit skill: polish.yaml sweep_flag_so: on stops with what to refresh, not a traceback",
+              rc != 0 and "author_std.py" in sw_old and "Traceback" not in sw_old, sw_old.strip()[-80:])
+    finally:
+        for h in hidden:
+            os.replace(h + ".hidden", h)
 
     rc, out = run([au, "--set", "so_connective,comma_insertions,uniform_counts_ok"])
     dcfg = open(os.path.join(draft, "references", "field-config.yaml"), encoding="utf-8").read()
@@ -2113,6 +2134,14 @@ def v170(tmp):
     check("A5: a run of equal counts is listed either way; it fails only when A5 is off",
           rc_on == 0 and "author standard A5" in pl_on and rc_off == 1 and "author standard A5" not in pl_off
           and re.search(r"uniformity[^\n]*\n\s+L\d+,L\d+,L\d+", pl_off), "on %d / off %d" % (rc_on, rc_off))
+    ly4 = w(os.path.join(d, "long.yaml"), "max_words: 5\nuniform_run: 9\n")   # long sentences only
+    run([au, "--set", "so_connective,comma_insertions,keep_long_sentences"])
+    rc4_on, p4_on = prun("para_lengths.py", "results", "--manuscript", ms, "--config", ly4)
+    run([au, "--set", "so_connective,comma_insertions"])
+    rc4_off, p4_off = prun("para_lengths.py", "results", "--manuscript", ms, "--config", ly4)
+    check("A4: sentences over max_words are listed either way; they fail only when A4 is off",
+          rc4_on == 0 and "author standard A4" in p4_on and "workers filed more appeals" in p4_on
+          and rc4_off == 1 and "author standard A4" not in p4_off, "on %d / off %d" % (rc4_on, rc4_off))
 
     rc, out = run([au, "--measure"])
     js = os.path.join(lit, "references", "author-standards.json")
@@ -2122,11 +2151,32 @@ def v170(tmp):
           rc == 0 and isinstance(m.get("commas_p90"), int) and "clause-joining ', so'" in m.get("so_family", {})
           and "max_commas: %s (corpus P90)" % m.get("commas_p90") in lst, (out + lst).strip()[-80:])
 
+    lcfg = os.path.join(lit, "references", "field-config.yaml")
+    txt = open(lcfg, encoding="utf-8").read()
+    gap = txt.replace("  - so_connective\n  - comma_insertions\n", "  - so_connective\n\n  - comma_insertions\n")
+    w(lcfg, gap)
     rc, out = run([au, "--set", "none"])
     rc2, lst = run([au, "--list"])
     ok, line = agree()
-    check("--set none turns every standard off again in both copies",
-          rc == 0 and " ON " not in lst and ok, line)
+    check("--set none turns every standard off again in both copies (a blank line inside the list too)",
+          gap != txt and rc == 0 and " ON " not in lst and ok, line or lst.strip()[-60:])
+
+    # the template's commented examples sit under the key: deleting a line's '#' turns it on
+    txt = open(lcfg, encoding="utf-8").read()
+    ex = next((x for x in txt.split("\n") if x.startswith("#") and "- so_connective" in x), "")
+    w(lcfg, txt.replace(ex, ex.replace("#", " ", 1), 1) if ex else txt)
+    rc, lst = run([au, "--list"])
+    check("field-config: uncommenting the so_connective example turns A1 on (it is an item of author_standards)",
+          bool(ex) and re.search(r"A1\s+so_connective\s+ON", lst), (ex or "no example line")[:60])
+    run([au, "--set", "none"])
+
+    blank = w(os.path.join(d, "blank.yaml"), "sweep_flag_so:\n")
+    rc, sw3 = prun("sweep.py", "results", "--manuscript", ms, "--config", blank)
+    typo = w(os.path.join(d, "typo.yaml"), "sweep_flag_so: atuo\n")
+    rc_t, sw4 = prun("sweep.py", "results", "--manuscript", ms, "--config", typo)
+    check("polish.yaml: an empty sweep_flag_so follows field-config (off); a misspelt one stops the run",
+          rc == 0 and "CONNECTIVE so" not in sw3 and rc_t != 0 and "sweep_flag_so" in sw4
+          and "Traceback" not in sw4, (sw3.strip()[-40:] + " | " + sw4.strip()[-60:]))
 
     T = os.path.join(FACTORY, "templates")
     reg = open(os.path.join(T, "lit", "references", "register.md"), encoding="utf-8").read()

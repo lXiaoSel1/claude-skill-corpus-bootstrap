@@ -317,7 +317,7 @@ The three skills hold your prose to your field's corpus. You may also have rules
 | Name | Rule |
 |---|---|
 | `so_connective` (A1) | No `, so`, `and so` or sentence-initial `So`. If the second clause only restates the first, drop the connective; if it states a consequence, use `thus`, `therefore` or `as a result`. |
-| `comma_insertions` (A2) | No comma insertion between a subject and its verb (`, X and Y, are`), and no sentence with more commas than the corpus's 90th percentile. |
+| `comma_insertions` (A2) | No comma insertion between a subject and its verb (`, X and Y, are`), and no sentence with more commas than the corpus's 90th percentile. Until `--measure` has run, only the insertions are checked. |
 | `no_repeat_citation` (A3) | A paper cited earlier in a paragraph is not cited again in that paragraph. |
 | `keep_long_sentences` (A4) | A long sentence you keep gets grammar fixes only: it is not split, and no words are added. |
 | `uniform_counts_ok` (A5) | Paragraphs with the same number of sentences are noted, not changed. |
@@ -459,7 +459,7 @@ The agent starts from `structure-canon.skeleton.md`, the original build's rule f
 py -3 tests/run_selftest.py
 ```
 
-The self-test runs 231 checks in eleven parts:
+The self-test runs 236 checks in eleven parts:
 
 1. Unit tests of the template scripts.
 2. An integration run in a temporary folder. It stamps a throwaway field and builds a fixture corpus with planted defects: curly apostrophes, a phrase wrapped across lines, superscript citations, an image-only scan and a one-paragraph brief. It then runs Tiers 0 and 1, which must catch every defect.
@@ -471,7 +471,7 @@ The self-test runs 231 checks in eleven parts:
 8. The 1.6.0 changes: the fast lane on a fixture field (`draftcheck.py src`, `cards.py`, `para_check.py` with `--band` and `--cites`, `short_paras.py`, `version-card --full`, `state.py cache --from`), the paragraph shape per chapter, `cohesion.py` on short paragraphs, `measure_register.py --section`, review articles kept out of the style norms, and `onboard.py --reuse-corpus`.
 9. The 1.6.1 changes: `seed_from.py` at Tiers 2 and 3 (imports, partial imports and rereads; a later correction file wins; a job the new taxonomy lacks), and `a2_build.py` and `verify_shards.py` on the imported lines.
 10. The 1.6.2 changes: `recount.py` on a count line followed by a note, the chapter count `check_drift.py` prints, and `measure_verbs.py --write`.
-11. The 1.7.0 changes: the author's standards off on a new field, `author_std.py --set` writing both `field-config.yaml` files, A1 and A2 in `para_check.py`, `draftcheck.py para`, the sweep and `scan_appositive.py`, the `polish.yaml` override, A5 in `para_lengths.py`, and `author_std.py --measure`.
+11. The author's standards (1.7.0, with the 1.7.1 fixes): off on a new field, `author_std.py --set` writing both `field-config.yaml` files (a blank line inside the list too), A1 and A2 in `para_check.py`, `draftcheck.py para`, the sweep and `scan_appositive.py`, the `polish.yaml` override (a misspelt value stops the run), A4 and A5 in `para_lengths.py`, a lit skill older than 1.7.0, and `author_std.py --measure`.
 
 It needs PyMuPDF and `pdftotext`, and it writes nothing outside the temporary folder.
 
@@ -500,6 +500,6 @@ docs/images/                screenshots used in this README
 
 ## License
 
-MIT. See [LICENSE](LICENSE). Version 1.7.0 (2026-12-05).
+MIT. See [LICENSE](LICENSE). Version 1.7.1 (2026-12-05).
 
 Written by Xuan Tang, in a project built on Pedro Sant'Anna's [claude-code-my-workflow](https://github.com/pedrohcgs/claude-code-my-workflow) template for academic work with Claude Code.

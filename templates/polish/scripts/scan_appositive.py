@@ -81,7 +81,7 @@ for sec in ctx.sections(ctx.args):
                     n10 += 1
                     print("%s p%d L%d S%d [%s]: %s  | %s..." % (sec.key, i, ln, j, kind, det, s[:100]))
 if A2:
-    print("%d candidate(s) for rule 5; %d for rule 10 (author standard A2: comma insertions / over %d commas)"
-          % (n, n10, commas.MAX_COMMAS))
+    print("%d candidate(s) for rule 5; %d for rule 10 (author standard A2: comma insertions; %s)"
+          % (n, n10, commas.describe_ceiling()))
 else:
     print("%d candidate(s)" % n)

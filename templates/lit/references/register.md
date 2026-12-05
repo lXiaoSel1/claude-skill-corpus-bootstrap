@@ -348,18 +348,20 @@ them). A3–A6 are judgment rules.
 ### A1 · `so` as a connective (`so_connective`)
 1. **Relation first.** Read the clause after `so` against the clause before it. If it
    restates, defines or implements the same decision, the connective claims a relation the
-   prose does not carry (R10): remove it and state the clause directly. If the consequence
+   prose does not carry (R9): remove it and state the clause directly. If the consequence
    is obvious, use no connective.
 2. **Then register.** A real consequence is written with `thus`, `therefore` or
-   `as a result`, or as two sentences — not with `, so`, `and so` or a sentence-initial `So`.
-3. **Not affected:** `so that` (purpose), `do so`, `so-called`, `and so on`, `so far`,
-   `so much`, degree `so` (`so large that`), and quotations.
+   `as a result`, or as two sentences — not with `, so`, `; so`, `and so` or a
+   sentence-initial `So`.
+3. **Not affected:** `so that` / `so as to` (purpose), `do so`, `so-called`, `and so on`,
+   `so far` and `so much` (also after `and`), degree `so` (`so large that`), the inversion
+   `so did prices` (= also), and quotations.
 
 Every `so` in the passage gets a row under R3 (count and verdict). A fix of yours never adds one.
 
-- ❌ Same decision twice: "The three earliest cohorts are pooled into one group, **so** the
-  treatment year is set to the last of them." Pooling the cohorts *is* setting the year.
-  ✅ "We set the treatment year of the three earliest cohorts to the last of them."
+- ❌ Same decision twice: "Prices are deflated to 2010 dollars, **so** all amounts are in
+  real terms." Deflating the prices *is* stating them in real terms.
+  ✅ "All amounts are in 2010 dollars."
 
 ### A2 · Comma insertions and comma-heavy sentences (`comma_insertions`, `max_commas`)
 1. **No comma insertion between a subject and its verb**: appositives, lists of variable
@@ -367,8 +369,10 @@ Every `so` in the passage gets a row under R3 (count and verdict). A fix of your
    thing before the verb in the sentence's own order, or write two sentences. Discourse
    adverbs set off by commas (", however,") are not insertions.
 2. **More than `max_commas` commas → rewrite.** `max_commas: auto` is this field's corpus
-   P90 of commas per sentence. Prefer one long sentence with no inner commas over a
-   comma-chopped one (A4, when on, keeps it long).
+   P90 of commas per sentence, from `author_std.py --measure`. Until that has run there is
+   no limit and only the insertions of point 1 are listed; another corpus's P90 is never a
+   stand-in. Prefer one long sentence with no inner commas over a comma-chopped one (A4,
+   when on, keeps it long).
 
 `py -3 scripts/commas.py "<paragraph>"` lists both; math and citations are masked first, so
 commas inside `$...$` or a citation list do not count. Every hit gets a row under R3 with

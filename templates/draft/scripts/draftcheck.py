@@ -153,8 +153,11 @@ def cmd_para(arg, chapter):
         long_ = [i for i, w in enumerate(words, 1) if w > p90]
         print("length: corpus P90 %d words (%s, %d sentences); over it: %s"
               % (p90, chapter or "all chapters", n, long_ or "none"))
-    import author_std  # lit scripts (1.7.0): A1 / A2, only when the lit field-config lists them
-    if author_std.enabled("so_connective") or author_std.enabled("comma_insertions"):
+    try:
+        import author_std  # lit scripts (1.7.0): A1 / A2, only when the lit field-config lists them
+    except ImportError:    # a lit skill stamped before 1.7.0
+        author_std = None
+    if author_std and (author_std.enabled("so_connective") or author_std.enabled("comma_insertions")):
         a_items = author_std.review_items(raw, split_sentences)
         print("author standards (A1 so / A2 commas; not a corpus norm): %s" % (
             "none" if not a_items else "; ".join("S%d %s [%s]" % (i, s[:30], det) for i, kind, det, s in a_items)))

@@ -482,9 +482,12 @@ def main():
         n_cite_keys, len(cmds), in_blocks, 100 * in_blocks // max(1, n_cite_keys)))
 
     # ---- AUTHOR: the author's standards A1 / A2, only when field-config lists them ----
-    import author_std  # the lit scripts, on the path through draftcheck
-    a_items = author_std.review_items(para, split_sentences)
-    a_on = [n for n in ("so_connective", "comma_insertions") if author_std.enabled(n)]
+    try:
+        import author_std  # the lit scripts, on the path through draftcheck
+    except ImportError:    # a lit skill stamped before 1.7.0: no author standards to check
+        author_std = None
+    a_on = [n for n in ("so_connective", "comma_insertions") if author_std and author_std.enabled(n)]
+    a_items = author_std.review_items(para, split_sentences) if a_on else []
     if a_on:
         print("AUTHOR (%s; author standard, not a corpus norm): %d"
               % (", ".join(a_on), len(a_items)))

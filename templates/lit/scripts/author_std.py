@@ -69,16 +69,17 @@ STANDARDS = [
 ]
 NAMES = [n for n, _, _ in STANDARDS]
 LABEL = {n: a for n, a, _ in STANDARDS}
-PARENT_P90 = 4          # the parent corpus's commas-per-sentence P90, used only before --measure
 
-# A1: "so" joining two clauses, "and so" (not "and so on/forth"), and a
-# sentence-initial "So". "so that", "so far", "so much", "so-called", "do so"
-# and degree "so" are not connectives.
-SO_CONNECTIVE = re.compile(
-    r"[,;]\s+so\s+(?!that\b|far\b|much\b|many\b|long\b|called\b|on\b|forth\b|as\b|to\b)"
-    r"|\band so\s+(?!on\b|forth\b)"
-    r"|^\s*So(?:,|\s+(?!far\b|much\b|many\b|long\b|that\b))")
-SO_INITIAL = re.compile(r"So(?:,|\s+(?!far\b|much\b|many\b|long\b|that\b))")
+# A1: "so" joining two clauses (after , or ;), "and so", and a sentence-initial "So".
+# One table of the words after a "so" that is not a connective, shared by the check
+# and --measure: purpose ("so that", "so as to"), "so far / much / many / long",
+# "so called", "and so on / forth", and an inversion ("so did prices" = also).
+# "do so" and degree "so" ("so large that") never follow a comma, "and" or a sentence start.
+_NOT_AFTER_SO = (r"(?!(?:that|far|much|many|long|called|on|forth|as|to|do|does|did|is|are|was|were|"
+                 r"has|have|had|can|could|will|would|should|must|may|might)\b)")
+SO_JOIN = re.compile(r"[,;]\s+so\s+" + _NOT_AFTER_SO)
+SO_AND = re.compile(r"\band so\s+" + _NOT_AFTER_SO)
+SO_INITIAL = re.compile(r"\s*So(?:,|\s+" + _NOT_AFTER_SO + ")")
 
 
 def listed(cfg=None):
@@ -106,40 +107,44 @@ def measured():
         return {}
 
 
-def max_commas(cfg=None):
-    """(threshold, where it came from) for A2's comma count."""
+def max_commas(cfg=None, meas=None):
+    """(threshold or None, where it came from) for A2's comma count. auto = this field's
+    measured corpus P90; before --measure there is no threshold: another corpus's number
+    is an illustration, never a stand-in."""
     data = _fieldconfig.raw() if cfg is None else cfg
     v = cp.as_str(data.get("max_commas"), "auto").strip().lower()
     if v.isdigit():
         return int(v), "field-config max_commas"
-    m = measured().get("commas_p90")
+    m = (measured() if meas is None else meas).get("commas_p90")
     if isinstance(m, int):
         return m, "corpus P90"
-    return PARENT_P90, "parent corpus P90; run author_std.py --measure"
+    return None, "not measured yet; run author_std.py --measure"
 
 
 def so_hits(sentence):
-    """A1 matches in one plain-text sentence."""
-    return list(SO_CONNECTIVE.finditer(sentence))
+    """A1 matches in one plain-text sentence, in order."""
+    hits = list(SO_JOIN.finditer(sentence)) + list(SO_AND.finditer(sentence))
+    first = SO_INITIAL.match(sentence)
+    return sorted(hits + ([first] if first else []), key=lambda m: m.start())
 
 
 def review_items(tex, split_sentences, cfg=None):
     """[(sentence number, kind, detail, sentence)] for the mechanical standards
     that are ON (A1 so, A2 split / commas) in a LaTeX paragraph. Empty when
-    neither is on."""
+    neither is on. Sentences are numbered as para_check's MAP numbers them."""
     so_on = enabled("so_connective", cfg)
     commas_on = enabled("comma_insertions", cfg)
     if not (so_on or commas_on):
         return []
     import commas
+    found = {i: f for i, _, f in commas.scan(tex, split_sentences, cfg=cfg)} if commas_on else {}
     out = []
-    for i, s in enumerate(split_sentences(commas.normalize(tex)), 1):
+    for i, s in enumerate(commas.sentences(tex, split_sentences), 1):
         if so_on:
             for m in so_hits(s):
                 out.append((i, "so", "...%s..." % s[max(0, m.start() - 30):m.end() + 25].strip(), s))
-        if commas_on:
-            for kind, det in commas.check_sentence(s):
-                out.append((i, kind, det, s))
+        for kind, det in found.get(i, []):
+            out.append((i, kind, det, s))
     return out
 
 
@@ -161,9 +166,13 @@ def config_paths():
     return paths
 
 
+TOP_KEY = re.compile(r"^[a-z][a-z0-9_\-]*:")      # a key at column 0, as _cfgparse reads it
+
+
 def write_list(path, names):
-    """Replace the author_standards block of one field-config (append it, and
-    max_commas, to a config stamped before 1.7.0)."""
+    """Replace the author_standards list of one field-config: every item up to the next
+    key goes (blank lines and comments between items stay), then the file is read back.
+    A config stamped before 1.7.0 gets the block, and max_commas, appended."""
     with open(path, encoding="utf-8-sig") as fh:
         lines = fh.read().split("\n")
     block = ["author_standards:"] + ["  - %s" % n for n in names]
@@ -172,7 +181,9 @@ def write_list(path, names):
         if re.match(r"^author_standards:", lines[i]):
             out += block
             i += 1
-            while i < len(lines) and re.match(r"^\s+-\s", lines[i]):
+            while i < len(lines) and not TOP_KEY.match(lines[i]):
+                if not re.match(r"^\s+-\s", lines[i]):
+                    out.append(lines[i])
                 i += 1
             done = True
             continue
@@ -186,6 +197,10 @@ def write_list(path, names):
         out.append("max_commas: auto")
     with open(path, "w", encoding="utf-8", newline="\n") as fh:
         fh.write("\n".join(out).rstrip("\n") + "\n")
+    back = listed(cp.parse(path))
+    if back != list(names):
+        sys.exit("%s: author_standards reads back as %s, not %s -- fix the block by hand"
+                 % (path, back or "(none)", list(names) or "(none)"))
 
 
 def set_standards(arg):
@@ -203,9 +218,9 @@ def set_standards(arg):
 
 
 # ---- measurement -------------------------------------------------------------------
-SO_FAMILY = [
-    ("clause-joining ', so'", r",\s+so\s+(?!that\b|far\b|much\b|many\b|long\b|called\b|on\b|forth\b|as\b|to\b)", False),
-    ("'and so' (not 'and so on / forth')", r"\band so\s+(?!on\b|forth\b)", False),
+SO_FAMILY = [                                   # the first two are A1's own patterns
+    ("clause-joining ', so'", SO_JOIN.pattern, False),
+    ("'and so' (as A1 reads it)", SO_AND.pattern, False),
     ("thus", r"\bthus\b", True),
     ("therefore", r"\btherefore\b", True),
     ("as a result", r"\bas a result\b", True),
@@ -297,22 +312,29 @@ def _selftest():
     ok("every standard is off when field-config lists none", not any(enabled(n, off) for n in NAMES))
     ok("listed names are case- and hyphen-insensitive", enabled("comma_insertions", on))
     ok("an unknown name is reported, never silently ignored", unknown(on) == ["typo_name"])
-    ok("max_commas: a number in field-config wins", max_commas({"max_commas": "5"})[0] == 5)
-    so_yes = ["The rule binds, so sponsors contribute more.", "Funding fell and so did returns.",
-              "So the effect is larger for small plans."]
-    so_no = ["We weight plans so that each year counts once.", "Few studies do so.",
-             "The so-called funding gap widened.", "Taxes, fees, and so on rose.",
-             "So far, no study has measured it.", "The effect is so large that it dominates."]
-    ok("A1 finds the clause-joining, 'and so' and sentence-initial forms",
+    ok("max_commas: a number in field-config wins", max_commas({"max_commas": "5"}, {})[0] == 5)
+    ok("max_commas: auto reads the measured corpus P90", max_commas({}, {"commas_p90": 3})[0] == 3)
+    ok("max_commas: auto before --measure is no ceiling, never another corpus's number",
+       max_commas({"max_commas": "auto"}, {})[0] is None)
+    so_yes = ["The rule binds, so firms hire more.", "Prices rose; so firms cut output.",
+              "Prices rose, and so firms cut output.", "So the effect is larger for small firms."]
+    so_no = ["We weight firms so that each year counts once.", "Few studies do so.",
+             "The so-called output gap widened.", "Taxes, fees, and so on rose.",
+             "So far, no study has measured it.", "The effect is so large that it dominates.",
+             "Prices fell, and so far no study has measured it.", "Output rose, and so much of it was sold.",
+             "Output rose and so did prices.", "Output rose, so did prices."]
+    ok("A1 finds the clause-joining (, or ;), 'and so' and sentence-initial forms",
        all(so_hits(s) for s in so_yes))
-    ok("A1 leaves purpose, 'do so', 'so-called', 'and so on', 'so far' and degree 'so' alone",
-       not any(so_hits(s) for s in so_no))
+    ok("A1 leaves purpose, 'do so', 'so-called', 'and so on / far / much', degree 'so' and "
+       "'so did' (= also) alone", not any(so_hits(s) for s in so_no))
     split = lambda t: [x for x in re.split(r"(?<=\.)\s+(?=[A-Z])", t) if x]   # noqa: E731
-    para = "The rule binds, so sponsors contribute more. The remaining controls, $X$ and $W$, are as before."
+    para = "The rule binds, so firms hire more. The remaining controls, $X$ and $W$, are as before."
+    both = {"author_standards": ["so_connective", "comma_insertions"]}
     ok("review_items is empty when no standard is on", review_items(para, split, off) == [])
-    kinds = {k for _, k, _, _ in review_items(para, split, {"author_standards": ["so_connective",
-                                                                                 "comma_insertions"]})}
+    kinds = {k for _, k, _, _ in review_items(para, split, both)}
     ok("review_items lists so and split when both are on", kinds == {"so", "split"})
+    ok("review_items numbers sentences as para_check does (a 2-word sentence gets none)",
+       [i for i, _, _, _ in review_items("As follows. " + para, split, both)] == [1, 2])
     print("selftest: %s" % ("all passed" if not bad else "%d failed" % bad))
     return bad == 0
 
@@ -335,7 +357,7 @@ if __name__ == "__main__":
         for n, lab, desc in STANDARDS:
             print("%-3s %-20s %-3s  %s" % (lab, n, "ON" if enabled(n) else "off", desc))
         mc, src = max_commas()
-        print("max_commas: %d (%s)" % (mc, src))
+        print("max_commas: %s (%s)" % ("none" if mc is None else mc, src))
         for u in unknown():
             print("WARNING: field-config author_standards lists %r, which is not a standard" % u)
         sys.exit(1 if unknown() else 0)
